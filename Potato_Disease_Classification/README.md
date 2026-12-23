@@ -211,7 +211,7 @@ flowchart LR
 | **High-Performance API**         | FastAPI with async endpoints, automatic OpenAPI docs at `/docs`, Pydantic validation                     |
 | **Interactive Web UI**           | Streamlit frontend with image upload, real-time results, login/logout, and expandable history panels     |
 | **Scalable Model Serving**       | TensorFlow Serving for production-grade, low-latency inference via REST API                              |
-| **Docker Compose Orchestration** | Single `docker-compose up` spins up all 3 backend services (API, DB, TF Serving)                         |
+| **Docker Compose Orchestration** | Single `docker compose up` spins up all 3 backend services (API, DB, TF Serving)                         |
 | **Comprehensive Test Suite**     | Pytest with fixtures for isolated test DB, mock TF Serving, and authorized client testing                |
 
 ---
@@ -260,7 +260,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 **1. Start the backend stack (API + Database + Model Server):**
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 This starts all three services. The API will be available at **`http://localhost:8000`**.
