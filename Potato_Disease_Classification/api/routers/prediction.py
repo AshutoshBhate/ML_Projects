@@ -17,7 +17,7 @@ router = APIRouter(
 Class_Names = ["Early Blight", "Late Blight", "Healthy"]
 
 def read_file_as_image(data) -> np.ndarray:
-    image = np.array(Image.open(BytesIO(data)))
+    image = np.array(Image.open(BytesIO(data)).convert("RGB"))
     return image
 
 @router.post("/", status_code=status.HTTP_200_OK, response_model=schemas.PredictionResultResponse)

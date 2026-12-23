@@ -40,6 +40,23 @@ def test_predict_success(authorized_client, mocker):
     assert prediction['confidence'] == pytest.approx(0.9)
     assert prediction['filename'] == 'leaf.jpg'
 
+def test_predict_transparent_png(authorized_client, mocker):
+
+    mock_response = Mock()
+    mock_response.status_code = 200
+    mock_response.json.return_value = {"predictions": [[0.9, 0.1, 0.0]]}
+    mock_post = mocker.patch("api.routers.prediction.requests.post", return_value=mock_response)
+
+    byte_io = io.BytesIO()
+    Image.new('RGBA', (32, 32), (255, 0, 0, 128)).save(byte_io, format='PNG')
+    files = {'file': ('leaf.png', byte_io.getvalue(), 'image/png')}
+
+    res = authorized_client.post("/predictions/", files=files)
+
+    assert res.status_code == 200
+    first_pixel = mock_post.call_args.kwargs['json']['instances'][0][0][0]
+    assert len(first_pixel) == 3
+
 def test_get_prediction_history(authorized_client, session, test_user, mocker):
 
     mock_response = Mock()

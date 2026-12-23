@@ -3,81 +3,50 @@
 A complete guide for running, rebuilding, and managing the Potato Disease Classification project, including the FastAPI backend, TensorFlow Serving, and Streamlit frontend.
 
 ---
-### 1. One-Time Setup
+### 1. Start and Stop
 
-You only need to run these commands once to get the necessary base images from Docker Hub.
+Docker Compose runs the whole backend: the API, PostgreSQL and TensorFlow Serving. Run these from the project root, the folder that holds docker-compose.yml.
 
-```bash
-# Pull the TensorFlow Serving image
-docker pull tensorflow/serving:latest
+# Start everything in the background. It creates the containers if they don't exist.
+docker compose up -d
 
-# Pull the PostgreSQL image (useful if you decide to containerize the DB later)
-docker pull postgres:13
+# Start after changing the Dockerfile or requirements.txt. It rebuilds the API image first.
+docker compose up -d --build
 
-**********************************************************************************************************************
+# Load edited Python files. The project folder is mounted, so no rebuild is needed.
+docker compose restart api
 
-**********The Main Development Workflow (Restart & Rebuild)**********
+# Stop the containers and keep them.
+docker compose stop
 
-# === STEP A: STOP AND REMOVE OLD CONTAINERS ===
-# Stop containers by their fixed names. It's okay if this errors if they aren't running.
-docker stop tf_serving_potato fastapi_potato_app
+# Wake the stopped containers.
+docker compose start
 
-# Remove the stopped containers to clean up.
-docker rm tf_serving_potato fastapi_potato_app
+# Remove the containers. The images and the database volume stay.
+docker compose down
 
-# === STEP B: REMOVE THE OLD FASTAPI IMAGE ===
-# This is required before you can rebuild the image with the same name.
-docker rmi fastapi-potato-classifier:latest
-
-# === STEP C: BUILD THE NEW FASTAPI IMAGE ===
-# Build from the project root, pointing to the Dockerfile inside the 'api' folder.
-# The '.' at the end is crucial; it sets the build context to the current directory.
-docker build -t fastapi-potato-classifier -f api/Dockerfile .
-
-# === STEP D: RUN THE CONTAINERS ===
-# D.1 - Run the TensorFlow Serving Container
-# This mounts your local model into the container and gives it a consistent name.
-docker run -d --name tf_serving_potato -p 8501:8501 --mount type=bind,source="C:\Users\ashut\ML_Projects\Potato_Disease_Classification\Saved_Models",target=/models/potato_disease_classifier -e MODEL_NAME=potato_disease_classifier tensorflow/serving
-
-# D.2 - Run the FastAPI Container
-# This uses your .env file (in the project root) to securely pass environment variables.
-docker run -d --name fastapi_potato_app -p 8000:8000 --env-file ./.env fastapi-potato-classifier
-
-# === STEP E: RUN THE STREAMLIT FRONTEND ===
-# Navigate to the streamlit app's directory.
-cd streamlit_app
-
-# Run the Streamlit app on your specified port.
-streamlit run app_AfterAuthorization.py --server.port 8502
+# Remove the containers AND the database volume. This deletes every user and prediction.
+docker compose down -v
 
 *************************************************************************************************************************
 
-**********Useful Management & Standalone Commands**********
+### 2. Run the Streamlit Frontend
 
-# --- Docker Management ---
+streamlit run streamlit_app/app_AfterAuthorization.py --server.port 8502
 
-# List all RUNNING containers
-docker ps
+*************************************************************************************************************************
 
-# List ALL containers (running and stopped)
-docker ps -a
+### 3. Useful Commands
 
-# View the logs of a container to debug issues
-docker logs fastapi_potato_app
+# List this project's containers, running and stopped
+docker compose ps -a
 
-# Follow the logs of a container in real-time
-docker logs -f fastapi_potato_app
+# View the API's logs, or follow them live
+docker compose logs api
+docker compose logs -f api
 
 # List all Docker images on your machine
 docker image ls
-
-# Start a specific STOPPED container (e.g., if you rebooted your PC)
-docker start tf_serving_potato
-docker start fastapi_potato_app
-
-# Stop a specific RUNNING container
-docker stop tf_serving_potato
-docker stop fastapi_potato_app
 
 # --- Local Development (No Docker for FastAPI) ---
 

@@ -1,10 +1,7 @@
-tensorflow==2.17.1
-tensorflow-serving-api==2.17.1
 fastapi==0.168.1
 uvicorn==0.57.0
 python-multipart==0.0.34
 Pillow==13.0.0
-matplotlib==3.11.2              # Only if you are plotting images or graphs
 numpy==1.26.4
 requests==2.34.2
 psycopg2-binary==2.9.13         # For PostgreSQL connection

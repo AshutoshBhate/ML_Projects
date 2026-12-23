@@ -1,4 +1,4 @@
-from api import models, schemas, utils
+from api import models, schemas, utils, oauth2
 from fastapi import status, HTTPException, Depends, APIRouter
 from sqlalchemy.orm import Session
 from api.database import get_db
@@ -21,7 +21,14 @@ def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
     return new_user
 
 @router.get("/{id}", response_model = schemas.UserCreateResponse)
-def get_user(id: int, db: Session = Depends(get_db)):
+def get_user(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(oauth2.get_current_user)
+):
+    if id != current_user.id:
+        raise HTTPException(status_code= status.HTTP_403_FORBIDDEN, detail= "Not authorized to view this user")
+
     user = db.query(models.User).filter(models.User.id == id).first()
     
     if not user:

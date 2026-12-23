@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.25+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
@@ -222,7 +222,7 @@ flowchart LR
 
 - [Docker](https://www.docker.com/products/docker-desktop) & [Docker Compose](https://docs.docker.com/compose/install/) installed and running
 - [Git](https://git-scm.com/) for cloning the repository
-- Python 3.9+ (for running the Streamlit app locally)
+- Python 3.12 (for running the Streamlit app locally)
 
 ### Installation
 
@@ -277,6 +277,17 @@ streamlit run streamlit_app/app_AfterAuthorization.py --server.port 8502
 
 Access the web app at **`http://localhost:8502`**.
 
+**3. Stop the backend, and start it again later:**
+
+```bash
+docker compose stop
+docker compose up -d
+```
+
+- `docker compose stop` stops the three containers and keeps them.
+- `docker compose up -d` starts them again in the background. It also creates them if they were removed. Add `--build` after changing the Dockerfile or `requirements.txt`.
+- `docker compose down` removes the containers but keeps the database volume. `docker compose down -v` deletes the database too.
+
 ### Docker Compose Services
 
 ```mermaid
@@ -297,7 +308,7 @@ flowchart TB
         end
 
         subgraph API_SVC["api"]
-            API_IMG["python:3.9-slim-buster"]
+            API_IMG["python:3.12-slim-trixie"]
             API_PORT["Port: 8000:8000"]
             API_ENV["Env: .env file"]
         end
@@ -324,7 +335,7 @@ The FastAPI server auto-generates interactive documentation at **`http://localho
 | ------ | ------------- | ---- | --------------------------- |
 | `POST` | `/users/`     | ❌   | Register a new user         |
 | `POST` | `/login`      | ❌   | Login and receive JWT token |
-| `GET`  | `/users/{id}` | ❌   | Get user details by ID      |
+| `GET`  | `/users/{id}` | 🔐 Bearer | Get your own user details |
 
 ### Predictions
 
