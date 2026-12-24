@@ -72,7 +72,7 @@ if st.session_state.token:
 
         if uploaded_file is not None:
             image = Image.open(uploaded_file)
-            st.image(image, caption='Uploaded Image.', use_container_width=True)
+            st.image(image, caption='Uploaded Image.', width='stretch')
             
             if st.button("Classify Image"):
                 with st.spinner('Analyzing the leaf...'):
@@ -106,7 +106,7 @@ if st.session_state.token:
                     if not history:
                         st.info("You have no predictions yet.")
                     else:
-                        for item in reversed(history):
+                        for item in history:
                             timestamp_str = item['timestamp']
                             if timestamp_str.endswith('Z'):
                                 timestamp_str = timestamp_str[:-1] + '+00:00'

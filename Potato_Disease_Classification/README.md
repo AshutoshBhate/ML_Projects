@@ -5,13 +5,13 @@
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.25+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.67+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-24.0+-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-13-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![CI/CD](https://github.com/AshutoshBhate/ML_Projects/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
-**A full-stack application that classifies potato leaf diseases using a CNN served via TensorFlow Serving, a FastAPI backend with JWT authentication, a PostgreSQL database for prediction history, and a Streamlit frontend — all orchestrated with Docker Compose.**
+**A full-stack application that classifies potato leaf diseases using a CNN served via TensorFlow Serving, a FastAPI backend with JWT authentication, a PostgreSQL database for prediction history, and a Streamlit frontend. Docker Compose runs the three backend services together.**
 
 [Architecture](#system-architecture) · [Disease Classes](#disease-classes) · [Results](#model-performance) · [Getting Started](#getting-started) · [API Reference](#api-reference) · [How It Works](#how-it-works)
 
@@ -73,7 +73,7 @@ flowchart TB
 
     subgraph PREDICT["🔬 Prediction Flow"]
         direction LR
-        UPLOAD["Upload Leaf Image\n(JPG/PNG)"] --> PREPROCESS["Read & Convert\nto NumPy Array"]
+        UPLOAD["Upload Leaf Image\n(JPG/PNG)"] --> PREPROCESS["Convert to RGB,\nthen NumPy Array"]
         PREPROCESS --> BATCH["Expand Dims\n→ Batch of 1"]
         BATCH --> TFSERVE["POST to\nTF Serving REST API"]
         TFSERVE --> ARGMAX["np.argmax()\n→ Class Index"]
@@ -152,7 +152,7 @@ flowchart LR
     subgraph CONV["🧱 Feature Extraction (6 Blocks)"]
         C1["Conv2D\n32 filters"] --> P1["MaxPool\n2×2"]
         P1 --> C2["Conv2D\n64 filters"] --> P2["MaxPool\n2×2"]
-        P2 --> C3["Conv2D → Conv2D → Conv2D → Conv2D\n+ MaxPool each"]
+        P2 --> C3["4 × Conv2D, 64 filters\n+ MaxPool each"]
     end
 
     subgraph HEAD["🎯 Classifier Head"]
@@ -181,8 +181,8 @@ flowchart LR
 | 2     | MaxPooling2D        | 2×2             | —          | 127 × 127 × 32 |
 | 3     | Conv2D              | 64 (3×3)        | ReLU       | 125 × 125 × 64 |
 | 4     | MaxPooling2D        | 2×2             | —          | 62 × 62 × 64   |
-| 5–12  | Conv2D + MaxPool ×4 | progressive     | ReLU       | downsampled    |
-| 13    | Flatten             | —               | —          | 1D vector      |
+| 5–12  | Conv2D + MaxPool ×4 | 64 (3×3) each   | ReLU       | 2 × 2 × 64     |
+| 13    | Flatten             | —               | —          | 256            |
 | 14    | Dense               | 64              | ReLU       | 64             |
 | 15    | Dense (Output)      | 3               | Softmax    | 3              |
 
@@ -207,7 +207,7 @@ flowchart LR
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | **JWT Authentication**           | Secure registration & login with bcrypt password hashing and HS256 JWT tokens (30-min TTL)               |
 | **CNN Disease Classification**   | 3-class CNN distinguishing Early Blight, Late Blight, and Healthy leaves at 96.8% test accuracy          |
-| **Prediction History**           | Authenticated users can view chronologically sorted history of past predictions, linked to their account |
+| **Prediction History**           | Authenticated users can view their past predictions, newest first, linked to their account |
 | **High-Performance API**         | FastAPI with async endpoints, automatic OpenAPI docs at `/docs`, Pydantic validation                     |
 | **Interactive Web UI**           | Streamlit frontend with image upload, real-time results, login/logout, and expandable history panels     |
 | **Scalable Model Serving**       | TensorFlow Serving for production-grade, low-latency inference via REST API                              |
@@ -269,7 +269,7 @@ This starts all three services. The API will be available at **`http://localhost
 
 ```bash
 # Install Streamlit dependencies
-pip install streamlit requests Pillow
+pip install -r streamlit_app/requirements.txt
 
 # Launch on port 8502
 streamlit run streamlit_app/app_AfterAuthorization.py --server.port 8502
@@ -371,7 +371,7 @@ The FastAPI server auto-generates interactive documentation at **`http://localho
 | Step | Operation     | Details                                                                           |
 | ---- | ------------- | --------------------------------------------------------------------------------- |
 | 1    | **Read**      | `PIL.Image.open(BytesIO(data))` — decode uploaded bytes                           |
-| 2    | **Convert**   | `np.array(image)` — convert to NumPy array                                        |
+| 2    | **Convert**   | `.convert("RGB")`, then `np.array(...)` — 3 channels, as a NumPy array           |
 | 3    | **Batch**     | `np.expand_dims(image, 0)` — add batch dimension                                  |
 | 4    | **Serialize** | `{"instances": batch.tolist()}` — JSON payload for TF Serving                     |
 | 5    | **Predict**   | POST to TF Serving REST endpoint                                                  |
@@ -430,10 +430,14 @@ erDiagram
 | ------------------------------ | ------------------------------------------------------------------------------ |
 | `test_predict_unauthenticated` | Returns `401` when no JWT token is provided                                    |
 | `test_predict_success`         | Full prediction flow with mocked TF Serving returns correct class & confidence |
+| `test_predict_transparent_png` | A PNG with transparency reaches the model with 3 colour channels               |
 | `test_get_prediction_history`  | Predictions are stored and retrievable, linked to the correct user             |
 | `test_create_user`             | User creation returns `201` with correct response schema                       |
 | `test_login_user`              | Valid credentials return a JWT access token                                    |
 | `test_login_invalid_credentials` | A wrong password returns `403` with "Invalid Credentials"                    |
+| `test_get_user_unauthenticated` | Returns `401` for a user's details without a token                           |
+| `test_get_own_user`            | A logged-in user can read their own details                                    |
+| `test_get_other_user_forbidden` | Returns `403` for another user's details                                     |
 | `test_password_hashing`        | Bcrypt hashing and verification work correctly                                 |
 
 ### Fixtures (`conftest.py`)
@@ -447,18 +451,23 @@ erDiagram
 
 ### Continuous Integration (CI/CD)
 
-The project uses a **GitHub Actions** workflow (`ci.yml`) that automatically runs on every `push` or `pull_request` to the `master` branch to ensure code quality and stability.
+The project uses a **GitHub Actions** workflow (`ci.yml`). It runs on a `push` or `pull_request` to the `master` branch when the API, the tests or the workflow file change. It has two jobs:
 
-1. **Test Job**: Spins up a temporary PostgreSQL container, installs dependencies, and runs the entire `pytest` suite.
-2. **Build & Push Job**: Upon passing tests, builds a new Docker image for the API and pushes it to Docker Hub with the `:latest` tag.
-3. **Deploy Job**: Contains placeholder steps demonstrating deployment to a production server after successful build.
+1. **`build`**: Spins up a temporary PostgreSQL container, installs dependencies, and runs the entire `pytest` suite. If the tests pass, it builds a new Docker image for the API and, on a push to `master`, pushes it to Docker Hub with the `:latest` tag.
+2. **`deploy`**: Runs after `build`, on a push to `master`. It only holds placeholder steps for deploying to a server.
 
 ### Running Tests Locally
 
+The tests need a PostgreSQL server on your machine, with an empty database named after `DATABASE_NAME` plus `_test`. The database inside Docker Compose can't be reached from outside its containers. The username and password in `.env` must work on your local server.
+
 ```bash
 # From project root
-pytest tests/ -v
+pip install -r api/requirements.txt
+createdb -U postgres potato_disease_db_test
+DATABASE_HOSTNAME=localhost pytest tests/ -v
 ```
+
+In Windows PowerShell, the last line is `$env:DATABASE_HOSTNAME="localhost"; pytest tests/ -v`.
 
 ---
 
@@ -471,13 +480,12 @@ ML_Projects/
 │       └── ci.yml                          ← GitHub Actions CI/CD workflow
 └── Potato_Disease_Classification/
     ├── README.md                           ← You are here
+    ├── LICENSE                             ← MIT License
     ├── docker-compose.yml                  ← Orchestrates API + DB + TF Serving
     ├── .env                                ← Environment variables (not committed)
     ├── Notebook_1.ipynb                    ← Model training & experimentation
     ├── export_serving_model.py             ← Re-exports Saved_Models/1 with augmentation off
     ├── make_test_images.py                 ← Rebuilds the notebook's test split into Test_Images/
-    │
-    ├── Information/                        ← Study notes and a text copy of the notebook code
     │
     ├── PlantVillage/                       ← Full dataset (2,152 images)
     │   ├── Potato___Early_blight/          ← 1,000 images
@@ -494,6 +502,7 @@ ML_Projects/
     │
     ├── api/                                ← FastAPI backend
     │   ├── main_Routers.py                 ← App entry point, CORS, router inclusion
+    │   ├── main_OldVersion.py              ← Earlier single-file version (no auth), not used
     │   ├── config.py                       ← Pydantic settings (reads .env)
     │   ├── database.py                     ← SQLAlchemy engine & session
     │   ├── models.py                       ← ORM models (User, PredictionResult)
@@ -502,6 +511,7 @@ ML_Projects/
     │   ├── utils.py                        ← Password hashing utilities
     │   ├── Dockerfile                      ← Container image for the API
     │   ├── requirements.txt                ← Backend Python dependencies
+    │   ├── queries.txt                     ← Docker and run commands
     │   └── routers/
     │       ├── auth.py                     ← POST /login
     │       ├── user.py                     ← POST /users/, GET /users/{id}
@@ -530,7 +540,7 @@ ML_Projects/
 | **TensorFlow Serving over embedded model** | Decouples ML inference from business logic; scales independently; standard production pattern           |
 | **JWT over session cookies**               | Stateless authentication — no server-side session storage; works seamlessly across Streamlit ↔ FastAPI  |
 | **PostgreSQL over SQLite**                 | Production-grade RDBMS with proper concurrency, type safety, and Docker-native support                  |
-| **Docker Compose orchestration**           | Single command deploys the entire stack with correct startup ordering via `depends_on` + healthchecks   |
+| **Docker Compose orchestration**           | Single command starts the whole backend with correct startup ordering via `depends_on` + healthchecks   |
 | **Pydantic v2 for schemas**                | `ConfigDict(from_attributes=True)` for ORM mode; `EmailStr` for built-in email validation               |
 | **Separate test database**                 | Tests run against `{db_name}_test` with per-function reset — zero interference with dev data            |
 | **Mock TF Serving in tests**               | Tests validate API logic without requiring a running model server; faster CI execution                  |

@@ -17,22 +17,26 @@ This project is a simple machine learning model built using TensorFlow and Keras
 
 ##  Model Architecture
 
-- Input Layer: Flatten (28x28 input pixels)
-- Hidden Layers:
-  - Dense layer with 128 neurons, ReLU activation
-  - Dense layer with 64 neurons, ReLU activation
-- Output Layer: Dense layer with 10 neurons (one per digit), Softmax activation
+Each 28x28 image is flattened into 784 pixel values. The notebook trains two networks on them, for 5 epochs each:
+
+1. **No hidden layer:** One Dense output layer with 10 neurons (one per digit), Sigmoid activation
+2. **One hidden layer:** A Dense layer with 100 neurons, ReLU activation, and the same output layer
+
+The last cells build the second network again with a Keras `Flatten` layer, so the images don't have to be flattened by hand.
 
 ##  Accuracy
 
-- The model achieves around **98%** accuracy on the training dataset and high accuracy on the test dataset as well.
+| Model | Training accuracy | Test accuracy |
+| ----- | ----------------- | ------------- |
+| No hidden layer | 92.66% | 92.52% |
+| One hidden layer (100 neurons) | 98.48% | **97.85%** |
 
 ##  Requirements
 
 Make sure to install the following Python packages:
 
 ```bash
-pip install tensorflow numpy matplotlib
+pip install tensorflow numpy matplotlib seaborn
 ```
 
 ## Usage
@@ -40,8 +44,8 @@ pip install tensorflow numpy matplotlib
 ### Clone the repository:
 
 ```
-git clone https://github.com/your-username/MNIST-Digit-Recognition.git
-cd MNIST-Digit-Recognition
+git clone https://github.com/AshutoshBhate/ML_Projects.git
+cd ML_Projects/MNIST_Digit_Recognition
 ```
 
 ### Open the notebook:

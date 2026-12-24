@@ -35,7 +35,7 @@ Run to collect face samples from the webcam (saves to `Photos_dl/[name]`):
 python face_capture_dl.py
 # Enter name when prompted (e.g., "Elon_Musk")
 ```
-It saves 200 face crops per person. Press Q to stop early.
+It saves 200 face crops per person. Press Q to stop early. Run it once for each person: the classifier needs at least two people to train.
 
 ### 2. Train Model
 Train the SVM classifier using FaceNet embeddings:
